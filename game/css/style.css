@@ -1,0 +1,24 @@
+/* Galechart page shell: letterboxed canvas, painted sky backdrop. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; min-height: 100%; }
+body {
+  background: linear-gradient(180deg, #1b2a52 0%, #2e4a7d 45%, #7fb2d9 100%);
+  font-family: Georgia, "Times New Roman", serif;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; overflow: hidden;
+}
+#stage { position: relative; width: min(100vw, 177.78vh); }
+#game-canvas {
+  display: block; width: 100%; height: auto;
+  border-radius: 10px;
+  box-shadow: 0 24px 70px rgba(6, 12, 32, 0.65), 0 0 0 3px rgba(244, 214, 141, 0.35);
+  cursor: pointer; user-select: none; -webkit-user-select: none;
+  touch-action: manipulation;
+}
+#fallback {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  margin: 0; padding: 4px 14px; white-space: nowrap;
+  color: #eaf3ff; background: rgba(16, 28, 56, 0.55); border-radius: 999px;
+  font-size: 13px; letter-spacing: 0.04em; pointer-events: none;
+}
+@media (max-aspect-ratio: 4/3) { #fallback { display: none; } }
