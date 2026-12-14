@@ -110,10 +110,10 @@ function drawSky(ctx, t) {
 
 /* ---------- board tiles ---------- */
 var TILE_FACE = {
-  ".": ["#79b657", "#6aa84e"], ",": ["#d9b878", "#cda964"],
-  "^": ["#9aa3b5", "#868fa3"], "=": ["#b0814f", "#9c6f40"],
-  "o": ["#8fae62", "#7d9c54"], "*": ["#6fb7a5", "#5da893"],
-  "s": ["#cbb7dd", "#b9a3cf"]
+  ".": ["#5da244", "#4c8c39"], ",": ["#d9b878", "#c39a52"],
+  "^": ["#8d99b2", "#75829e"], "=": ["#a8743f", "#8f5f30"],
+  "o": ["#7ba354", "#678c44"], "*": ["#4da892", "#3d9180"],
+  "s": ["#b79fd4", "#a186c2"]
 };
 
 function drawTile(ctx, state, x, y, t) {
@@ -121,15 +121,27 @@ function drawTile(ctx, state, x, y, t) {
   var px = GC.BOARD_X + x * GC.TILE, py = GC.BOARD_Y + y * GC.TILE;
   var T = GC.TILE;
   if (ch === "~") {
-    /* void: open sky, a slow swirl, falling pebbles */
+    /* void: a deep indigo hole in the sky — unmistakably fatal, never
+       confused with the blue move overlay or open water */
     ctx.save();
-    ctx.globalAlpha = 0.16;
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(px + T / 2, py + T / 2, 12 + 5 * Math.sin(t / 700 + x + y), t / 900, t / 900 + 4.2);
-    ctx.stroke();
+    var hole = ctx.createRadialGradient(px + T / 2, py + T / 2, 4, px + T / 2, py + T / 2, T * 0.72);
+    hole.addColorStop(0, "#141c3d");
+    hole.addColorStop(0.65, "#26315e");
+    hole.addColorStop(1, "#3d4f86");
+    rr(ctx, px + 1.5, py + 1.5, T - 3, T - 3, 7);
+    ctx.fillStyle = hole; ctx.fill();
+    ctx.strokeStyle = "rgba(190,205,255,0.55)"; ctx.lineWidth = 1.4; ctx.stroke();
+    /* slow spiral of cloud being pulled down */
     ctx.globalAlpha = 0.5;
-    ctx.fillStyle = "#5a6d8f";
+    ctx.strokeStyle = "#aebfff"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+    for (var arm = 0; arm < 2; arm++) {
+      ctx.beginPath();
+      ctx.arc(px + T / 2, py + T / 2, 9 + arm * 9 + 2 * Math.sin(t / 700 + x + y),
+        t / 1100 + arm * 3.14, t / 1100 + arm * 3.14 + 2.4);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = "#dfe8ff";
     for (var i = 0; i < 3; i++) {
       var fx = px + 12 + GC.tileHash(x, y, i) * 40;
       var fy = py + ((GC.tileHash(y, x, i) * 64 + t / 28) % 64);
@@ -156,9 +168,15 @@ function drawTile(ctx, state, x, y, t) {
   var face = TILE_FACE[ch] || TILE_FACE["."];
   var checker = (x + y) % 2 === 0;
   rr(ctx, px + 1.5, py + 1.5, T - 3, T - 3, 7);
-  ctx.fillStyle = checker ? face[0] : face[1];
+  var faceGrad = ctx.createLinearGradient(px, py, px, py + T);
+  faceGrad.addColorStop(0, checker ? face[0] : face[1]);
+  faceGrad.addColorStop(1, checker ? face[1] : face[0]);
+  ctx.fillStyle = faceGrad;
   ctx.fill();
-  ctx.strokeStyle = "rgba(38,54,32,0.45)"; ctx.lineWidth = 1; ctx.stroke();
+  ctx.strokeStyle = "rgba(24,40,24,0.65)"; ctx.lineWidth = 1.4; ctx.stroke();
+  /* sunlit top edge so each tile reads as a raised isle slab */
+  ctx.strokeStyle = "rgba(255,255,230,0.5)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(px + 7, py + 3.5); ctx.lineTo(px + T - 7, py + 3.5); ctx.stroke();
   /* painted detail: grass tufts, pebbles, plank lines */
   ctx.save();
   rr(ctx, px + 1.5, py + 1.5, T - 3, T - 3, 7); ctx.clip();
@@ -373,14 +391,15 @@ function drawUnit(ctx, state, u, t) {
   ctx.save();
   ctx.beginPath(); ctx.ellipse(cx, cy + 24, 21, 7, 0, 0, 6.29);
   ctx.fillStyle = "rgba(20,34,24,0.35)"; ctx.fill();
-  ctx.beginPath(); ctx.ellipse(cx, cy + 23, 23, 8.5, 0, 0, 6.29);
-  ctx.strokeStyle = u.team === "player" ? "#2f9e5f" : "#d64541";
-  ctx.lineWidth = 3; ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(cx, cy + 23, 23, 8.5, 0, 0, 6.29);
-  ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(cx, cy + 23, 25, 9.5, 0, 0, 6.29);
+  ctx.strokeStyle = u.team === "player" ? "#1fbf6b" : "#ff4a3d";
+  ctx.lineWidth = 4; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(cx, cy + 23, 25, 9.5, 0, 0, 6.29);
+  ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 1.2; ctx.stroke();
   if (u.acted && u.team === "player") ctx.globalAlpha = 0.55;
   if (u.flash > 0) { ctx.globalAlpha = 0.65 + 0.35 * Math.sin(t / 24); }
-  drawUnitFigure(ctx, u, cx, cy, u.shape === "boss" ? 1.18 : 1, t);
+  /* bigger silhouettes: class must read at thumbnail size */
+  drawUnitFigure(ctx, u, cx, cy, u.shape === "boss" ? 1.32 : u.shape === "brute" ? 1.22 : 1.14, t);
   ctx.restore();
   if (u.shield > 0) {
     ctx.save();
@@ -389,17 +408,20 @@ function drawUnit(ctx, state, u, t) {
     ctx.setLineDash([6, 5]); ctx.stroke();
     ctx.restore();
   }
-  /* name + HP bar */
-  var bw = 52, bx = cx - bw / 2, by = cy - 46;
-  ctx.fillStyle = "rgba(18,28,50,0.78)";
-  rr(ctx, bx - 14, by - 13, bw + 28, 25, 6); ctx.fill();
-  label(ctx, u.name, cx, by - 6, 10.5, "#ffffff", "center");
-  ctx.fillStyle = "#3a2027"; ctx.fillRect(bx, by + 2, bw, 6);
+  /* name + HP bar: one bold plate, team-coloured edge; top-row units
+     wear it below so it never clips under the top bar */
+  var bw = 54, bx = cx - bw / 2, by = u.y === 0 ? cy + 40 : cy - 50;
+  ctx.fillStyle = "rgba(13,22,44,0.88)";
+  rr(ctx, bx - 16, by - 14, bw + 32, 28, 7); ctx.fill();
+  ctx.strokeStyle = u.team === "player" ? "#1fbf6b" : "#ff4a3d";
+  ctx.lineWidth = 1.6; ctx.stroke();
+  label(ctx, u.name, cx, by - 6, 11.5, "#ffffff", "center");
+  ctx.fillStyle = "#3a2027"; ctx.fillRect(bx, by + 3, bw, 7);
   var frac = Math.max(0, u.hp / u.maxHp);
   ctx.fillStyle = frac > 0.5 ? "#57c96b" : frac > 0.25 ? "#f2b544" : "#e8574a";
-  ctx.fillRect(bx, by + 2, bw * frac, 6);
-  if (u.shield > 0) { ctx.fillStyle = "#8cdcff"; ctx.fillRect(bx, by + 2, Math.min(bw, u.shield * 3), 2.4); }
-  label(ctx, u.hp + "/" + u.maxHp, cx + bw / 2 + 3, by + 5, 9, "#ffffff", "left");
+  ctx.fillRect(bx, by + 3, bw * frac, 7);
+  if (u.shield > 0) { ctx.fillStyle = "#8cdcff"; ctx.fillRect(bx, by + 3, Math.min(bw, u.shield * 3), 2.6); }
+  label(ctx, u.hp + "/" + u.maxHp, cx + bw / 2 + 4, by + 7, 9.5, "#ffffff", "left");
   if (u.cd > 0 && u.team === "player") {
     ctx.beginPath(); ctx.arc(cx + 24, cy + 14, 9, 0, 6.29);
     ctx.fillStyle = "#33507e"; ctx.fill();
@@ -454,9 +476,16 @@ function drawTopBar(ctx, state, t) {
   ctx.lineTo(-20, 3); ctx.lineTo(6, 3); ctx.lineTo(6, 8);
   ctx.closePath(); ctx.fill();
   ctx.restore();
-  label(ctx, "WIND " + w.arrow + " " + w.name, 1062, 38, 17, "#ffffff", "left");
-  label(ctx, "Strength " + state.wind.str + " · downwind +" + (8 + state.wind.str * 4) + "% hit", 1062, 60, 12.5, "#cfe0f5", "left");
-  label(ctx, "shoves +1 tile downwind", 1062, 78, 12.5, "#cfe0f5", "left");
+  label(ctx, "WIND " + w.arrow + " " + w.name, 1062, 36, 19, "#ffffff", "left");
+  /* strength pips: three slots, filled = this round's gale */
+  for (var pip = 0; pip < 3; pip++) {
+    ctx.beginPath(); ctx.arc(1070 + pip * 20, 56, 7, 0, 6.29);
+    ctx.fillStyle = pip < state.wind.str ? "#ffd166" : "rgba(255,255,255,0.25)";
+    ctx.fill();
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  label(ctx, "downwind +" + (8 + state.wind.str * 4) + "% hit", 1132, 57, 12.5, "#cfe0f5", "left");
+  label(ctx, "upwind −" + (10 + state.wind.str * 4) + "% — mind ledges", 1062, 78, 12.5, "#cfe0f5", "left");
 
   /* round / phase badge */
   var phaseText = state.phase === "player" ? "YOUR PHASE" : state.phase === "enemy" ? "ENEMY PHASE" : "…";
@@ -471,44 +500,79 @@ function selectedUnit(state) {
 }
 GC.selectedUnit = selectedUnit;
 
+/* a labelled HP bar with the forecast's damage ghosted on it */
+function drawHpGhostBar(ctx, u, dmg, x, y, w) {
+  ctx.fillStyle = "#d8c9a8"; rr(ctx, x, y, w, 13, 6); ctx.fill();
+  var frac = Math.max(0, u.hp / u.maxHp);
+  ctx.fillStyle = frac > 0.4 ? "#57c96b" : "#e8574a";
+  if (frac > 0) { rr(ctx, x, y, Math.max(10, w * frac), 13, 6); ctx.fill(); }
+  if (dmg > 0) {
+    var ghostW = Math.min(w * frac, w * dmg / u.maxHp);
+    ctx.fillStyle = "rgba(201,79,56,0.85)";
+    ctx.fillRect(x + w * frac - ghostW, y + 1.5, ghostW, 10);
+  }
+  label(ctx, u.hp + "/" + u.maxHp + " HP", x + w / 2, y + 7, 10.5, "#ffffff", "center");
+}
+
 function drawForecast(ctx, state, fc, x, y, w) {
   panel(ctx, x, y, w, 252, "rgba(255,248,230,0.98)");
-  label(ctx, "⚔ DAMAGE FORECAST", x + 18, y + 24, 17, "#9c3524", "left");
   var a = fc.attacker, d = fc.defender;
-  drawUnitFigure(ctx, a, x + 52, y + 76, 0.95, 0);
-  label(ctx, a.name, x + 52, y + 108, 13, INK, "center");
-  label(ctx, a.title, x + 52, y + 124, 10.5, "#6b5a3e", "center");
-  label(ctx, "➜", x + w / 2, y + 72, 30, "#c94f38", "center");
-  drawUnitFigure(ctx, d, x + w - 52, y + 76, 0.95, 0);
-  label(ctx, d.name, x + w - 52, y + 108, 13, INK, "center");
-  label(ctx, d.title, x + w - 52, y + 124, 10.5, "#6b5a3e", "center");
+  var fell = fc.pushResult && fc.pushResult.fell;
+  label(ctx, fell ? "⚔ FORECAST — SHOVE INTO THE VOID!" : "⚔ DAMAGE FORECAST",
+    x + 18, y + 24, 18, fell ? "#c0392b" : "#9c3524", "left");
+  var wind = GC.WIND_DIRS[state.wind.dir];
+  label(ctx, "wind " + wind.arrow + " " + wind.name + " " + state.wind.str,
+    x + w - 18, y + 24, 13, "#33507e", "right");
 
+  /* attacker and defender, big enough to read as classes */
+  drawUnitFigure(ctx, a, x + 64, y + 82, 1.3, 0);
+  label(ctx, a.name, x + 64, y + 122, 15, INK, "center");
+  label(ctx, a.title, x + 64, y + 139, 11, "#6b5a3e", "center");
+  drawHpGhostBar(ctx, a, fc.counter ? fc.counter.dmg : 0, x + 14, y + 150, 100);
+  drawUnitFigure(ctx, d, x + w - 64, y + 82, 1.3, 0);
+  label(ctx, d.name, x + w - 64, y + 122, 15, INK, "center");
+  label(ctx, d.title, x + w - 64, y + 139, 11, "#6b5a3e", "center");
+  drawHpGhostBar(ctx, d, fc.dmg, x + w - 114, y + 150, 100);
+
+  /* the two numbers that decide the click, as badges */
   var midX = x + w / 2;
-  label(ctx, fc.hit + "% HIT", midX, y + 112, 24, fc.hit >= 75 ? "#2e7d46" : fc.hit >= 50 ? "#b97a16" : "#c0392b", "center");
-  label(ctx, fc.dmg + " DAMAGE", midX, y + 138, 19, INK, "center");
-  var line = y + 160;
+  label(ctx, "➜", midX, y + 62, 34, "#c94f38", "center");
+  var hitColor = fc.hit >= 75 ? "#2e7d46" : fc.hit >= 50 ? "#b97a16" : "#c0392b";
+  rr(ctx, midX - 108, y + 86, 100, 52, 12);
+  ctx.fillStyle = hitColor; ctx.fill();
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
+  label(ctx, fc.hit + "%", midX - 58, y + 104, 27, "#ffffff", "center");
+  label(ctx, "HIT", midX - 58, y + 126, 12, "#ffffff", "center");
+  rr(ctx, midX + 8, y + 86, 100, 52, 12);
+  ctx.fillStyle = "#9c3524"; ctx.fill();
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
+  label(ctx, "" + fc.dmg, midX + 58, y + 104, 27, "#ffffff", "center");
+  label(ctx, "DAMAGE", midX + 58, y + 126, 12, "#ffffff", "center");
+
+  var line = y + 174;
   if (fc.pushTiles > 0) {
     var arrow = fc.pushVec.dx === 1 ? "→" : fc.pushVec.dx === -1 ? "←" : fc.pushVec.dy === 1 ? "↓" : "↑";
-    var pushText = "Shove " + arrow + " " + fc.pushTiles + " tile" + (fc.pushTiles > 1 ? "s" : "") +
-      (fc.pushResult && fc.pushResult.fell ? " — INTO THE VOID!" : "");
-    label(ctx, pushText, midX, line, 14.5, fc.pushResult && fc.pushResult.fell ? "#c0392b" : "#33507e", "center");
-    line += 20;
+    var pushText = "🌀 Shove " + arrow + " " + fc.pushTiles + " tiles" +
+      (fell ? " — INTO THE VOID!" : fc.pushResult && fc.pushResult.slammed ? " — slams for +2" : "");
+    label(ctx, pushText, midX, line, 16, fell ? "#c0392b" : "#33507e", "center");
+    line += 21;
   }
-  if (fc.counter) {
-    label(ctx, "Counter: " + fc.counter.hit + "% for " + fc.counter.dmg, midX, line, 13, "#8a5a24", "center");
-    line += 19;
-  } else {
-    label(ctx, "No counter-attack", midX, line, 13, "#2e7d46", "center");
-    line += 19;
+  label(ctx, fc.counter
+    ? "↩ Counter: " + fc.counter.hit + "% for " + fc.counter.dmg + " — " + a.name + " takes the reply"
+    : "✓ No counter-attack — a free strike",
+    midX, line, 13.5, fc.counter ? "#8a5a24" : "#2e7d46", "center");
+  line += 19;
+  if (fc.notes.length) {
+    label(ctx, "• " + fc.notes.slice(0, 2).join("   • "), midX, line, 12.5, "#4a3d28", "center", "normal");
   }
-  for (var i = 0; i < fc.notes.length && i < 3; i++) {
-    label(ctx, "• " + fc.notes[i], x + 18, line + 4, 12.5, "#4a3d28", "left", "normal");
-    line += 17;
-  }
+  /* verdict strip across the panel foot */
   var after = d.hp - fc.dmg;
-  var verdict = after <= 0 ? "LETHAL if it lands — " + d.name + " falls!"
-    : d.name + " would be left on " + after + " HP" + (d.shield ? " (shield first)" : "") + ".";
-  label(ctx, verdict, midX, y + 234, 14, after <= 0 ? "#c0392b" : "#33507e", "center");
+  var verdict = fell ? "☠ " + d.name + " falls into the void — no HP total saves them"
+    : after <= 0 ? "☠ LETHAL if it lands — " + d.name + " falls!"
+    : d.name + " would be left on " + after + " HP" + (d.shield ? " (shield first)" : "");
+  rr(ctx, x + 10, y + 252 - 34, w - 20, 27, 9);
+  ctx.fillStyle = (fell || after <= 0) ? "#c0392b" : "#33507e"; ctx.fill();
+  label(ctx, verdict, midX, y + 252 - 20, 14.5, "#ffffff", "center");
 }
 
 function drawUnitCard(ctx, state, u, x, y, w) {
@@ -520,6 +584,9 @@ function drawUnitCard(ctx, state, u, x, y, w) {
     label(ctx, "Shove foes into void gaps — the sky is a weapon.", x + 18, y + 108, 14, "#4a3d28", "left", "normal");
     label(ctx, "Wind changes every round. Shoot downwind,", x + 18, y + 140, 14, "#4a3d28", "left", "normal");
     label(ctx, "stand upwind of ledges, and hold the spires.", x + 18, y + 162, 14, "#4a3d28", "left", "normal");
+    label(ctx, "Five captains, five abilities: Gust Slash shoves,", x + 18, y + 196, 14, "#7b3fa0", "left", "normal");
+    label(ctx, "Skyhook drags, Chain Tempest clears clusters,", x + 18, y + 218, 14, "#7b3fa0", "left", "normal");
+    label(ctx, "Aegis Mend shields. Combine them around the void.", x + 18, y + 240, 14, "#7b3fa0", "left", "normal");
     return;
   }
   drawUnitFigure(ctx, u, x + 56, y + 66, 1.25, 0);
@@ -541,9 +608,27 @@ function drawUnitCard(ctx, state, u, x, y, w) {
   ctx.fillStyle = "#d8c9a8"; rr(ctx, x + 18, y + 126, w - 36, 12, 6); ctx.fill();
   ctx.fillStyle = u.hp / u.maxHp > 0.4 ? "#57c96b" : "#e8574a";
   rr(ctx, x + 18, y + 126, (w - 36) * Math.max(0, u.hp / u.maxHp), 12, 6); ctx.fill();
+  /* ability / threat box: the depth signal, never an empty panel */
+  rr(ctx, x + 14, y + 148, w - 28, 54, 10);
+  ctx.fillStyle = cls ? "rgba(123,63,160,0.12)" : "rgba(192,57,43,0.12)"; ctx.fill();
+  ctx.strokeStyle = cls ? "rgba(123,63,160,0.55)" : "rgba(192,57,43,0.55)";
+  ctx.lineWidth = 1.6; ctx.stroke();
   if (cls) {
-    label(ctx, "✦ " + cls.ability + (u.cd > 0 ? "  (ready in " + u.cd + ")" : "  READY"), x + 18, y + 162, 16, u.cd > 0 ? "#8a7a5c" : "#7b3fa0", "left");
-    label(ctx, cls.abilityText, x + 18, y + 186, 13.5, "#4a3d28", "left", "normal");
+    label(ctx, "✦ " + cls.ability + (u.cd > 0 ? "  (ready in " + u.cd + " rounds)" : "  — READY, press the ✦ button"),
+      x + 26, y + 166, 16, u.cd > 0 ? "#8a7a5c" : "#7b3fa0", "left");
+    label(ctx, cls.abilityText + "  Cooldown " + cls.cdMax + ".",
+      x + 26, y + 189, 13.5, "#4a3d28", "left", "normal");
+  } else {
+    var counterplay = {
+      corsair: "Counterplay: never end a move between it and a void gap.",
+      sniper: "Counterplay: close inside range 2, or shelter behind cover rock.",
+      brute: "Counterplay: kite it — it moves 3. A void shove ends it at any HP.",
+      acolyte: "Counterplay: spread out; its shove only matters near ledges.",
+      wardenBoss: "Counterplay: leave the violet 3×3 before it detonates. Shove its guards off."
+    };
+    label(ctx, "⚠ " + (threat[u.kind] || "Hollow Fleet foe."), x + 26, y + 166, 15, "#9c3524", "left");
+    label(ctx, counterplay[u.kind] || "Shove it into the void — the sky is a weapon.",
+      x + 26, y + 189, 13.5, "#4a3d28", "left", "normal");
   }
   var terr = GC.terrainInfo(state, u.x, u.y);
   label(ctx, "Standing on: " + terr.name + (terr.elev ? " (+10% hit, +1 range)" : "") +
@@ -638,19 +723,63 @@ function drawHelp(ctx) {
   drawButton(ctx, "closeHelp", 520, 560, 240, 46, "Back to battle", true, true);
 }
 
+/* title showcase: the game in one strip — grid, units, turn order, wind */
+function drawTitleShowcase(ctx, t) {
+  rr(ctx, 232, 206, 816, 58, 12);
+  ctx.fillStyle = "rgba(13,22,44,0.85)"; ctx.fill();
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 1.8; ctx.stroke();
+  /* mini isle grid with a void gap and two posed figures */
+  var mini = ["..^~~..o", ".o.~~=.."];
+  for (var my = 0; my < 2; my++) for (var mx = 0; mx < 8; mx++) {
+    var ch = mini[my][mx], px = 248 + mx * 25, py = 212 + my * 25;
+    rr(ctx, px, py, 23, 23, 4);
+    ctx.fillStyle = ch === "~" ? "#26315e" : ch === "^" ? "#8d99b2" : ch === "=" ? "#a8743f" : (mx + my) % 2 ? "#4c8c39" : "#5da244";
+    ctx.fill();
+    if (ch === "~") label(ctx, "🕳", px + 11.5, py + 12, 11, "#aebfff", "center");
+  }
+  var hero = { team: "player", shape: "blade", color: "#e8574a", trim: "#ffd166", bobSeed: 1 };
+  var foe = { team: "enemy", shape: "brute", color: "#6b4a8c", trim: "#ffb3c1", bobSeed: 3 };
+  drawUnitFigure(ctx, hero, 248 + 2 * 25 + 12, 212 + 25 + 10, 0.52, t);
+  drawUnitFigure(ctx, foe, 248 + 6 * 25 + 12, 212 + 10, 0.52, t);
+  label(ctx, "➜", 248 + 3 * 25 + 12, 212 + 25 + 12, 16, "#ffd166", "center");
+  /* turn-order chips */
+  label(ctx, "TURN ORDER", 486, 220, 10.5, "#9fc0e8", "left");
+  var chipCols = ["#e8574a", "#3fae6a", "#7b5cd6", "#8c4a56", "#2f8fc4", "#6b4a8c"];
+  for (var ci = 0; ci < chipCols.length; ci++) {
+    rr(ctx, 486 + ci * 34, 230, 30, 26, 7);
+    ctx.fillStyle = chipCols[ci]; ctx.fill();
+    ctx.strokeStyle = ci === 0 ? GOLD : "rgba(255,255,255,0.5)";
+    ctx.lineWidth = ci === 0 ? 2.4 : 1.2; ctx.stroke();
+    label(ctx, "" + (ci + 1), 486 + ci * 34 + 15, 244, 13, "#ffffff", "center");
+  }
+  /* wind compass */
+  ctx.beginPath(); ctx.arc(952, 235, 25, 0, 6.29);
+  ctx.fillStyle = "rgba(247,234,208,0.97)"; ctx.fill();
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 2.2; ctx.stroke();
+  label(ctx, "N", 952, 217, 9, INK, "center");
+  ctx.fillStyle = "#c94f38";
+  ctx.beginPath();
+  ctx.moveTo(970, 235); ctx.lineTo(956, 228); ctx.lineTo(956, 232);
+  ctx.lineTo(936, 232); ctx.lineTo(936, 238); ctx.lineTo(956, 238); ctx.lineTo(956, 242);
+  ctx.closePath(); ctx.fill();
+  label(ctx, "WIND → East", 852, 228, 15, "#ffffff", "center");
+  label(ctx, "the gale is a weapon", 852, 248, 11.5, "#cfe0f5", "center", "italic normal");
+}
+
 function drawTitle(ctx, state, t) {
   drawSky(ctx, t);
   /* hero isle with the crew posed */
-  panel(ctx, 150, 54, 980, 612, "rgba(24,38,70,0.92)");
-  label(ctx, "GALECHART", 640, 122, 64, GOLD, "center");
-  label(ctx, "Captains of the Shattered Sky", 640, 166, 25, "#eaf3ff", "center", "italic bold");
-  label(ctx, "Turn-based tactics where the WIND is a weapon: shoot downwind, shove foes into the void,", 640, 200, 15.5, "#cfe0f5", "center", "normal");
-  label(ctx, "hold the spires, and read each round's turning gale before you commit.", 640, 222, 15.5, "#cfe0f5", "center", "normal");
+  panel(ctx, 150, 40, 980, 640, "rgba(24,38,70,0.92)");
+  label(ctx, "GALECHART", 640, 100, 62, GOLD, "center");
+  label(ctx, "Captains of the Shattered Sky", 640, 142, 25, "#eaf3ff", "center", "italic bold");
+  label(ctx, "Turn-based tactics where the WIND is a weapon: shoot downwind, shove foes into the void,", 640, 172, 15.5, "#cfe0f5", "center", "normal");
+  label(ctx, "hold the spires, and read each round's turning gale before you commit.", 640, 193, 15.5, "#cfe0f5", "center", "normal");
+  drawTitleShowcase(ctx, t);
 
   /* crew roster */
   for (var i = 0; i < GC.PLAYER_ROSTER.length; i++) {
     var entry = GC.PLAYER_ROSTER[i], cls = GC.CLASSES[entry.cls];
-    var cx = 262 + i * 189, cy = 300;
+    var cx = 262 + i * 189, cy = 338;
     rr(ctx, cx - 86, cy - 58, 172, 148, 12);
     ctx.fillStyle = "rgba(247,234,208,0.96)"; ctx.fill();
     ctx.strokeStyle = cls.color; ctx.lineWidth = 3; ctx.stroke();
@@ -662,7 +791,7 @@ function drawTitle(ctx, state, t) {
   }
 
   /* mission select */
-  label(ctx, "CHOOSE YOUR CHART", 640, 438, 16, "#9fc0e8", "center");
+  label(ctx, "CHOOSE YOUR CHART — 3 missions, a boss, boons between", 640, 445, 15, "#9fc0e8", "center");
   for (var m = 0; m < GC.MISSIONS.length; m++) {
     var mx = 232 + m * 288, my = 458;
     var unlocked = m <= state.unlocked;
@@ -750,6 +879,45 @@ function drawEndScreen(ctx, state, t, won) {
   }
 }
 
+/* ---------- wind, weather, first-round coaching ---------- */
+function drawWindStreaks(ctx, state, t) {
+  var w = GC.WIND_DIRS[state.wind.dir];
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,255,255,0.55)";
+  ctx.lineCap = "round";
+  for (var i = 0; i < 12; i++) {
+    var lane = (i * 53) % (GC.ROWS * GC.TILE);
+    var travel = ((t / (9 - state.wind.str * 2)) + i * 173) % (GC.COLS * GC.TILE + 160) - 80;
+    var sx = w.dx !== 0 ? GC.BOARD_X + (w.dx > 0 ? travel : GC.COLS * GC.TILE - travel)
+                        : GC.BOARD_X + (i * 97) % (GC.COLS * GC.TILE);
+    var sy = w.dy !== 0 ? GC.BOARD_Y + (w.dy > 0 ? travel : GC.ROWS * GC.TILE - travel)
+                        : GC.BOARD_Y + lane;
+    ctx.lineWidth = 2 + (i % 3);
+    ctx.globalAlpha = 0.25 + (i % 4) * 0.1;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + w.dx * (26 + state.wind.str * 10), sy + w.dy * (26 + state.wind.str * 10));
+    ctx.stroke();
+    /* arrowhead so direction reads in a still screenshot */
+    ctx.beginPath();
+    var hx = sx + w.dx * (34 + state.wind.str * 10), hy = sy + w.dy * (34 + state.wind.str * 10);
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(hx - w.dx * 9 - w.dy * 5, hy - w.dy * 9 - w.dx * 5);
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(hx - w.dx * 9 + w.dy * 5, hy - w.dy * 9 + w.dx * 5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCoachRibbon(ctx, state) {
+  /* round 1 only: the whole loop in one line, then it gets out of the way */
+  if (state.round !== 1 || state.phase !== "player") return;
+  panel(ctx, 54, 598, 600, 34, "rgba(255,248,230,0.97)");
+  label(ctx, "① Click a captain   ② Blue tile = move   ③ Red tile = target   ④ Read the forecast, then confirm",
+    354, 616, 13.5, "#9c3524", "center");
+}
+
 /* ---------- the battle scene ---------- */
 function drawBattle(ctx, state, t) {
   drawSky(ctx, t);
@@ -764,36 +932,44 @@ function drawBattle(ctx, state, t) {
   var y, x;
   for (y = 0; y < GC.ROWS; y++) for (x = 0; x < GC.COLS; x++) drawTile(ctx, state, x, y, t);
 
+  /* wind streaks streaming over the isles: the round's gale, made visible */
+  drawWindStreaks(ctx, state, t);
+
   var sel = selectedUnit(state);
   /* attack-range ring first (never hides the board) */
   if (sel && state.phase === "player" && !sel.acted && state.mode !== "ability") {
     var ring = GC.attackRangeTiles(state, sel);
     for (var ri = 0; ri < ring.length; ri++) {
-      tileOverlay(ctx, ring[ri].x, ring[ri].y, "rgba(214,69,65,0.20)", null);
+      tileOverlay(ctx, ring[ri].x, ring[ri].y, "rgba(214,69,65,0.30)", "rgba(255,110,90,0.85)");
     }
   }
-  /* boss telegraph */
+  /* boss telegraph: opaque violet, white edge, a bolt on every tile */
   if (state.bossMark) {
     for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
       var bx = state.bossMark.x + dx, by = state.bossMark.y + dy;
       if (!GC.inBounds(bx, by)) continue;
-      var pulse = 0.30 + 0.14 * Math.sin(t / 180);
-      tileOverlay(ctx, bx, by, "rgba(160,60,220," + pulse + ")", "rgba(220,160,255,0.95)");
+      var pulse = 0.52 + 0.16 * Math.sin(t / 180);
+      tileOverlay(ctx, bx, by, "rgba(140,50,210," + pulse + ")", "#ffffff");
+      var tc = GC.tileCenter(bx, by);
+      label(ctx, "⚡", tc.px + 20, tc.py - 20, 16, "#ffe08a", "center");
     }
     var bc = GC.tileCenter(state.bossMark.x, state.bossMark.y);
-    label(ctx, "⚡", bc.px, bc.py - 4, 30, "#ffffff", "center");
-    label(ctx, "TEMPEST", bc.px, bc.py + 20, 11, "#ffffff", "center");
+    ctx.fillStyle = "rgba(60,20,90,0.88)";
+    rr(ctx, bc.px - 62, bc.py + 6, 124, 24, 8); ctx.fill();
+    ctx.strokeStyle = "#e4d4ff"; ctx.lineWidth = 1.6; ctx.stroke();
+    label(ctx, "⚡ TEMPEST ⚡", bc.px, bc.py + 19, 14, "#ffffff", "center");
   }
-  /* move overlay */
+  /* move overlay — hidden once a forecast is open, so the board, the
+     target ring and the shove arrow own the frame */
   if (sel && state.phase === "player" && !sel.acted && !sel.moved &&
-      (state.mode === "idle" || state.mode === "forecast")) {
+      state.mode === "idle") {
     var reach = GC.reachableTiles(state, sel);
     for (var key in reach.dist) {
       var parts = key.split(","), tx = +parts[0], ty = +parts[1];
       if (tx === sel.x && ty === sel.y) continue;
-      tileOverlay(ctx, tx, ty, "rgba(64,140,255,0.42)", "rgba(190,225,255,0.95)");
+      tileOverlay(ctx, tx, ty, "rgba(40,130,255,0.52)", "#ffffff");
       var c = GC.tileCenter(tx, ty);
-      ctx.beginPath(); ctx.arc(c.px, c.py, 4, 0, 6.29);
+      ctx.beginPath(); ctx.arc(c.px, c.py, 5, 0, 6.29);
       ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fill();
     }
     /* path preview to hovered tile */
@@ -873,6 +1049,15 @@ function drawBattle(ctx, state, t) {
     .sort(function (a, b) { return a.py - b.py; });
   for (var ui = 0; ui < sorted.length; ui++) drawUnit(ctx, state, sorted[ui], t);
 
+  /* telegraph label rides above the units standing in it */
+  if (state.bossMark) {
+    var tbc = GC.tileCenter(state.bossMark.x, state.bossMark.y);
+    ctx.fillStyle = "rgba(60,20,90,0.92)";
+    rr(ctx, tbc.px - 62, tbc.py - 96, 124, 24, 8); ctx.fill();
+    ctx.strokeStyle = "#e4d4ff"; ctx.lineWidth = 1.6; ctx.stroke();
+    label(ctx, "⚡ TEMPEST ⚡", tbc.px, tbc.py - 83, 14, "#ffffff", "center");
+  }
+
   /* particles */
   for (var ppi = 0; ppi < state.particles.length; ppi++) {
     var p = state.particles[ppi];
@@ -901,6 +1086,7 @@ function drawBattle(ctx, state, t) {
 
   drawTopBar(ctx, state, t);
   drawSidePanel(ctx, state, t);
+  drawCoachRibbon(ctx, state);
 
   /* bottom strip: legend + controls */
   panel(ctx, 18, 640, 1244, 66, "rgba(24,38,70,0.90)");

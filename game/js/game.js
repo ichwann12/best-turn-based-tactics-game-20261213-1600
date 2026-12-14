@@ -142,7 +142,10 @@ GC.Game = {
     var w = GC.WIND_DIRS[s.wind.dir];
     this.log("Wind — Wind blows " + w.arrow + " " + w.name + ", strength " + s.wind.str + ". Shoot downwind!");
     if (s.bossMark) this.log("⚠ The Tempest Warden marks a patch of sky — do not end there!");
-    this.banner(mission.name, mission.objective, 1900);
+    /* mission intro card: objective, briefing and the opening gale in one read */
+    this.banner(mission.name,
+      mission.objective + "  ·  Wind " + w.arrow + " " + w.name + " " + s.wind.str, 2600);
+    this.log("🎯 " + mission.objective + " — shove foes into the void, hold the spires.");
     var first = s.units.filter(function (u) { return u.team === "player"; })[0];
     this.selectUnit(first);
     GC.Audio.turn();
@@ -758,32 +761,36 @@ GC.Game = {
       s.stats = { rounds: 3, kills: 1, falls: 1, lost: 0 };
       var byKind = {};
       s.units.forEach(function (u) { byKind[u.team + ":" + u.kind] = u; });
-      var pell = byKind["player:archer"];
-      this.place(pell, 3, 3);
-      this.place(byKind["player:skyblade"], 2, 5);
-      this.place(byKind["player:stormcaller"], 1, 6);
-      this.place(byKind["player:warden"], 2, 4);
+      /* the signature play, posed mid-decision: Vessa's Gust Slash shoves a
+         corsair east, the wind adds a tile, and the void does the rest */
+      var vessa = byKind["player:skyblade"];
+      this.place(vessa, 2, 3);
+      this.place(byKind["player:archer"], 1, 0);       /* Pell on the spire */
+      this.place(byKind["player:stormcaller"], 2, 5);  /* Odran on the spire */
+      this.place(byKind["player:warden"], 1, 4);
+      byKind["player:warden"].shield = 6;
       this.place(byKind["player:raider"], 3, 6);
       var corsair = s.units.filter(function (u) { return u.kind === "corsair"; })[0];
-      this.place(corsair, 6, 3);
+      this.place(corsair, 3, 3);
       corsair.hp = 11;
       var brute = byKind["enemy:brute"];
-      this.place(brute, 7, 5); brute.hp = 24;
+      this.place(brute, 8, 5); brute.hp = 24;
       var sniper = s.units.filter(function (u) { return u.kind === "sniper"; })[0];
       this.place(sniper, 8, 2); sniper.hp = 14;
-      byKind["player:skyblade"].hp = 19;
-      byKind["player:raider"].cd = 1;
+      var acolyte = byKind["enemy:acolyte"];
+      this.place(acolyte, 7, 4);
+      vessa.hp = 19;
       s.log = [
         "✕ Juno dragged a corsair off the market isle!",
         "Wind — Round 3: wind blows → East, strength 2.",
-        "» Pell lines up a downwind shot…"
+        "» Vessa's Gust Slash lines up the void shove…"
       ];
       s.banner = null;
-      this.selectUnit(pell);
-      s.forecast = GC.forecastAttack(s, pell, corsair, {});
+      this.selectUnit(vessa);
+      s.forecast = GC.forecastAttack(s, vessa, corsair, { push: 2, dmgBonus: 2, ability: true });
       s.mode = "forecast";
-      s.cursor = { x: 6, y: 3 };
-      this.floater(7, 5, "-10 SLAM", "#ffd166", 19);
+      s.cursor = { x: 3, y: 3 };
+      this.floater(8, 5, "-10 SLAM", "#ffd166", 19);
       this.floater(3, 6, "HOOK READY", "#ffe08a", 15);
     } else if (shot === "boss") {
       this.startMission(2, true);

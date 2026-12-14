@@ -13,8 +13,12 @@ bridges, storm vents, high spires and void gaps.
   Ranged shots hit harder downwind and weaker upwind; shoves travel an
   extra tile downwind. Positioning *is* the strategy.
 - **The sky kills:** shove or drag enemies into void gaps for a fatal fall.
-- **Forecast before you commit:** hit %, damage, counter-attack, shove arrow
-  and every modifier named — downwind, spire, cover rock, shield.
+- **Forecast before you commit:** hit % and damage as big badges, HP bars
+  with the incoming damage ghosted red, counter-attack, shove arrow into
+  the void, and every modifier named — downwind, spire, cover rock, shield.
+- **The gale is visible:** wind streaks stream across the isles in the
+  round's direction, the compass shows strength pips, void gaps are deep
+  indigo holes, and the boss's 3×3 tempest telegraphs in opaque violet.
 - **Terrain that changes the plan:** spires (+range), cover rocks, storm
   vents that shove you, shrine stones, bridge chokepoints.
 - **Campaign:** 3 escalating missions, a Tempest Warden boss with a
